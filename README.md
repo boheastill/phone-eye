@@ -178,4 +178,4 @@ MIT. Verified on Redmi K40 Gaming / Android 13 — add your device to the table 
 
 ---
 
-**Author**: [Bohea](https://boheastill.com) — independent industrial software engineer (Shenzhen). Operator HMIs · device integration · machine data into your customer's ERP. More runnable demos & engineering notes on the site.
+**Author**: [Bohea](https://boheastill.com/?r=gh-phone-eye) ([hi@boheastill.com](mailto:hi@boheastill.com)) — independent engineer (Shenzhen) building hardware↔software integrations, operator HMIs, and verified automation.

@@ -8,12 +8,12 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - run: pip install -r requirements.txt
-      - name: tools/list must expose the five verbs
+      - name: tools/list must expose the seven verbs
         run: |
-          printf '%s\n' \
+          (printf '%s\n' \
             '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
             '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | timeout 20 python server.py > out.jsonl
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'; sleep 2) | timeout 20 python server.py > out.jsonl
           python3 - <<'PY'
           import json
           names = []

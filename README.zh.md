@@ -171,4 +171,4 @@ MIT。已在 Redmi K40 Gaming / Android 13 上验证——欢迎 PR 补充你的
 
 ---
 
-**作者**: [Bohea](https://boheastill.com) — 独立工业软件工程师（深圳）。设备 HMI · 硬件/系统集成 · 产线数据接入 ERP。网站上有更多可运行 Demo 与工程笔记。
+**作者**: [Bohea](https://boheastill.com/zh/?r=gh-phone-eye)（[hi@boheastill.com](mailto:hi@boheastill.com)）— 独立工程师（深圳），专注软硬件集成、设备 HMI 与高可靠自动化交付。
