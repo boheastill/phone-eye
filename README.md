@@ -16,6 +16,32 @@ Works with any MCP client — Claude Code, Codex, Cursor, dsh, and friends.
 
 ---
 
+## Honest note: Do you still need this MCP server?
+
+When we first built `phone-eye`, letting an AI operate an Android phone felt sluggish and fragile, so wrapping `adb` + a vision model behind an MCP server solved a real gap.
+
+Since then, **frontier multimodal coding agents with terminal access** (for example **Gemini**, **Claude**, or **Codex** reading screenshots natively and running shell scripts) have gotten fast and accurate enough that driving `adb` directly often feels noticeably smoother than calling an MCP tool one tap at a time.
+
+Here is the honest split so you can pick the right path for your setup:
+
+| Path | When it wins |
+|---|---|
+| **Use `phone-eye` (this repo)** | • **Narrow, safe tool boundary** — exposes only 7 typed verbs with shell-injection quoting (`_shq`), ASCII/control-char guards, and key/intent whitelists; no raw `adb shell` handed to the model (great for sandboxed / non-shell MCP clients like Claude Desktop).<br>• **Decoupled eyes & LAN privacy** — works with text-only, smaller, or budget main agents by routing screenshots to `gpt-4o-mini`, `glm-4.6v-flash`, or a **local Qwen-VL on your LAN** so screens never leave your network.<br>• **Wi-Fi ADB resilience & 24/7 fleets** — auto-reconnects dropped Wi-Fi ADB, replays only read-only calls (`screencap`/`uiautomator`), and **refuses to auto-replay `input tap/swipe/type`** so a dropped ack never double-taps "Confirm Payment".<br>• **Guided onboarding** — you want a tested 3-step setup, Docker image, and working defaults without writing ADB scripts from scratch. |
+| **Drive `adb` directly with a frontier multimodal agent** *(e.g. Gemini / Claude / Codex with shell + native vision)* | • **No per-tap round-trip lag** — instead of `phone_look → phone_tap → phone_look` one action per turn, the agent runs a short script that parses `uiautomator dump` XML, computes exact bounding-box centers, and executes multi-tap sequences (e.g. checking 5 items + "Done") in one 2-second batch.<br>• **Native eyes, zero translation loss** — the agent inspects raw `adb exec-out screencap -p` PNGs directly (no secondary vision hop and no 40-node UI-tree cap), which is much stronger on opaque WebViews, loading spinners, and final visual checks.<br>• **Stage the environment first** — with full `adb` access, the agent can `adb push` target files into a clean folder + broadcast `MEDIA_SCANNER_SCAN_FILE` before opening a picker, turning a messy gallery search into a deterministic selection. |
+
+<details><summary>Want to try the direct-agent route? (4 rules you can hand straight to Gemini / Claude / Codex)</summary>
+
+1. **Native Android UI → `adb shell uiautomator dump` XML geometry**: parse `bounds="[x1,y1][x2,y2]"` and tap exact centers; batch deterministic sequences in one script instead of one tool call per tap.
+2. **Opaque WebViews / final verification → `adb exec-out screencap -p` + native vision**: read the raw PNG directly only when the UI tree is empty (WebViews/Canvas) or before tapping an irreversible button (e.g. Confirm / Submit).
+3. **Stage files cleanly before pickers**: `adb push` into a dedicated folder (e.g. `/sdcard/Pictures/TaskFolder/`) and run `am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://...` so the picker opens straight onto the exact files.
+4. **Watch out for `FLAG_SECURE`**: banking/password screens return all-black PNGs on `screencap`; check pixel extrema (`max <= 5`) before trusting an empty screenshot.
+
+</details>
+
+**This repository is not abandoned.** Not everyone wants or needs a frontier model with unrestricted shell access — sometimes you just want a reliable MCP plug-in, local vision privacy, or someone to help walk you through getting ADB working on your phone. **Issues, pull requests, and Discussions are still welcome and read**: if you hit a snag or want to share improvements, open an [Issue](https://github.com/boheastill/phone-eye/issues), [PR](https://github.com/boheastill/phone-eye/pulls), or [Discussion](https://github.com/boheastill/phone-eye/discussions) and we will take a look.
+
+---
+
 ## What you need (plain words)
 
 | You provide | One-time or every time? | How hard? |

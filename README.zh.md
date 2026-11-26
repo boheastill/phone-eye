@@ -15,6 +15,32 @@ phone_look("下一页加载出来了吗?")
 
 ---
 
+## 使用前先说句大实话：你现在还需要这个 MCP 吗？
+
+最早写 `phone-eye` 时，让 AI 操作安卓手机普遍又卡又不稳，把 `adb` + 视觉模型封成一层 MCP 确实解决了刚需。
+
+但到现在，**自带终端权限和原生多模态视觉的前沿编码 Agent**（例如 **Gemini**、**Claude**、**Codex** 等）已经可以直接写脚本操控 `adb`——在很多日常交互任务里，**直接让前沿模型跑 `adb` 反而比一层 MCP 单步调用更快、更丝滑**。
+
+我们把两种路线的真实优劣摊开写清楚，你可以按自己的场景选，也完全欢迎直接试试“直调 `adb`”的玩法：
+
+| 路线 | 什么时候选它更合适 |
+|---|---|
+| **继续用 `phone-eye`（本仓库）** | • **更窄、更安全的权限边界**——只暴露 7 个强类型工具，自带设备端 shell 注入转义（`_shq`）、ASCII/控制字符拦截和按键/Intent 白名单，不把裸 `adb shell` 交给模型（适合无终端权限的 MCP 客户端，如 Claude Desktop）。<br>• **“大脑”和“眼睛”解耦 + 局域网隐私**——主力 Agent 是纯文本/小模型/低价模型也能用，可接便宜的视觉 API（`glm-4.6v-flash`、`gpt-4o-mini`），或接**局域网本地 Qwen-VL**，手机截图一个字节都不出内网。<br>• **无线 ADB 断线自愈与 7×24 无人值守**——Wi-Fi ADB 静默断连后自动重连，**只重放只读命令（`screencap`/`uiautomator`），绝不自动重放 `input tap/swipe/type`**（防止确认付款等按钮因丢包被双击），另自带 Docker 和多机 HTTP 部署模板。<br>• **拿来即用的上手指南**——不想自己折腾 ADB 细节和 ROM 坑，只想照着 3 步文档把手机接通、遇坑有人带你排查。 |
+| **直接让前沿多模态 Agent 操控 `adb`** *（如自带 Shell + 原生看图的 Gemini / Claude / Codex）* | • **没有“点一下等一轮”的卡顿**——MCP 的 `look → tap → look` 每次点击都要走一轮完整模型调用；前沿 Agent 可直接跑一段短 Python 脚本，用 `uiautomator dump` 算好精确中心坐标，把连续多步操作（如勾选 5 张图 + 点完成）打包在一个 2 秒循环里一口气点完。<br>• **原生视觉直看原图，无二次转述损耗**——直接看 `adb exec-out screencap -p` 原始 PNG（不经过第二层视觉模型转述，也不受 UI 树 40 条截断限制），面对 H5 WebView、加载菊花、缩略图核验和“确认提交”前复核稳得多。<br>• **先用 `adb` 整理好现场再操作**——例如要往 App 里传指定图片，不必去几千张相册里肉眼翻找，直接 `adb push` 到新建专属目录并广播 `MEDIA_SCANNER_SCAN_FILE`，进相册切到该文件夹确定性全选即可。 |
+
+<details><summary>想试试“前沿模型直调 adb”？把这 4 条实操规则直接丢给你的 Gemini / Claude / Codex 就行</summary>
+
+1. **原生 Android 控件优先走 `adb shell uiautomator dump` XML 算坐标**：解析 `bounds="[x1,y1][x2,y2]"` 算精确几何中心，把确定性的连续点击合并进同一个脚本执行，不要点一下聊一轮。
+2. **只有进到 H5 WebView 或最终核验时，再用 `adb exec-out screencap -p` 原生看图**：无障碍树拿不到内部按钮时，或者点击不可逆按钮（如“确认提交”）前，直接读原始 PNG 核对。
+3. **涉及挑文件/选图，先 `adb push` 造干净目录**：推到独立文件夹（如 `/sdcard/Pictures/TaskFolder/`）后广播 `am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://...`，直接进专属相册选，零误触。
+4. **注意防 `FLAG_SECURE` 黑屏**：银行/密码类页面截屏会返回全黑 PNG，脚本里先检查像素最大值（`max <= 5`），避免对着黑图误判。
+
+</details>
+
+**本仓库依然在看、并没有弃坑。** 很多时候大家来找开源项目，并不一定是要用最贵的顶级模型，可能只是想要一套稳当的 MCP 方案、本地离线隐私，或者有人能帮自己把手机调试跑通。**遇到配置问题、ROM 怪坑，或者有 Bug 反馈和 PR，依然欢迎直接提 [Issue](https://github.com/boheastill/phone-eye/issues)、[PR](https://github.com/boheastill/phone-eye/pulls) 或在 [Discussions](https://github.com/boheastill/phone-eye/discussions) 留言，我们都会看、也会回复。**
+
+---
+
 ## 你需要准备什么(大白话)
 
 | 你要提供 | 一次性还是每次? | 难度? |
@@ -142,3 +168,7 @@ printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion
 ## 许可
 
 MIT。已在 Redmi K40 Gaming / Android 13 上验证——欢迎 PR 补充你的机型。
+
+---
+
+**作者**: [Bohea](https://boheastill.com) — 独立工业软件工程师（深圳）。设备 HMI · 硬件/系统集成 · 产线数据接入 ERP。网站上有更多可运行 Demo 与工程笔记。
